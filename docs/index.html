@@ -485,27 +485,14 @@
         color: var(--ink-soft);
       }
 
-      /* Chip menyala bergantian mengikuti urutan, dengan dua warna
-         bergantian yang tetap dari palet. Saat menyala, warna teks ikut
-         berubah - bukan hanya penanda latar. */
-      @keyframes chip-glow-sage {
+      /* Tiap format menyala dengan warnanya sendiri saat tersentuh animasi,
+         dan teksnya menjadi putih. Semua warna sudah dicek >= 4.5:1
+         terhadap putih. */
+      @keyframes chip-glow {
         0%, 16% {
-          background: color-mix(in srgb, var(--action) 30%, transparent);
-          border-color: var(--action);
-          color: var(--sage-deep);
-        }
-        22%, 100% {
-          background: transparent;
-          border-color: var(--line-strong);
-          color: var(--ink-soft);
-        }
-      }
-
-      @keyframes chip-glow-warm {
-        0%, 16% {
-          background: color-mix(in srgb, var(--warn) 28%, transparent);
-          border-color: var(--warn);
-          color: var(--warn);
+          background: var(--c, var(--action));
+          border-color: var(--c, var(--action));
+          color: #ffffff;
         }
         22%, 100% {
           background: transparent;
@@ -516,20 +503,13 @@
 
       @media (prefers-reduced-motion: no-preference) {
         .chips li {
+          animation-name: chip-glow;
           animation-duration: 8s;
           animation-timing-function: ease-in-out;
           animation-iteration-count: infinite;
           /* Delay negatif: mulai di tengah siklus sehingga giliran menyala
              bergerak dari kiri ke kanan. */
           animation-delay: calc(var(--i, 0) * -0.47s);
-        }
-
-        .chips li:nth-child(odd) {
-          animation-name: chip-glow-sage;
-        }
-
-        .chips li:nth-child(even) {
-          animation-name: chip-glow-warm;
         }
       }
 
@@ -847,12 +827,23 @@
             <p>Semua format ini masuk, satu format keluar - Markdown yang rapi dengan Peta Baca dan frontmatter.</p>
           </header>
           <ul class="chips" aria-label="Format yang didukung">
-            <li style="--i: 0">PDF</li><li style="--i: 1">EPUB</li><li style="--i: 2">DOCX</li>
-            <li style="--i: 3">PPTX</li><li style="--i: 4">XLSX</li><li style="--i: 5">XLS</li>
-            <li style="--i: 6">ODS</li><li style="--i: 7">CSV</li><li style="--i: 8">HTML</li>
-            <li style="--i: 9">TXT</li><li style="--i: 10">MD</li><li style="--i: 11">JSON</li>
-            <li style="--i: 12">JSONL</li><li style="--i: 13">XML</li><li style="--i: 14">SRT</li>
-            <li style="--i: 15">VTT</li><li style="--i: 16">IMAGE</li>
+            <li style="--i: 0; --c: #a05252">PDF</li>
+            <li style="--i: 1; --c: #7a5590">EPUB</li>
+            <li style="--i: 2; --c: #46689c">DOCX</li>
+            <li style="--i: 3; --c: #a05f2e">PPTX</li>
+            <li style="--i: 4; --c: #4d7256">XLSX</li>
+            <li style="--i: 5; --c: #3e6b4b">XLS</li>
+            <li style="--i: 6; --c: #39706c">ODS</li>
+            <li style="--i: 7; --c: #7d6b2a">CSV</li>
+            <li style="--i: 8; --c: #565b96">HTML</li>
+            <li style="--i: 9; --c: #5f6f5e">TXT</li>
+            <li style="--i: 10; --c: #344f3c">MD</li>
+            <li style="--i: 11; --c: #86661c">JSON</li>
+            <li style="--i: 12; --c: #8a5223">JSONL</li>
+            <li style="--i: 13; --c: #75502f">XML</li>
+            <li style="--i: 14; --c: #8c476a">SRT</li>
+            <li style="--i: 15; --c: #8c4657">VTT</li>
+            <li style="--i: 16; --c: #3d5c7c">IMAGE</li>
           </ul>
         </div>
       </section>
