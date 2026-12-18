@@ -249,6 +249,30 @@
         overflow: hidden;
       }
 
+      /* Kartu pratinjau memudar saat keluar layar ketika halaman di-scroll.
+         Hanya di browser yang mendukung scroll-driven animation; tanpa
+         dukungan, kartu tampil normal. */
+      @keyframes preview-exit {
+        from {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+        to {
+          opacity: 0;
+          transform: translateY(32px) scale(0.97);
+        }
+      }
+
+      @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) {
+          .preview {
+            animation: preview-exit both;
+            animation-timeline: view();
+            animation-range: exit 0% exit 90%;
+          }
+        }
+      }
+
       .preview-head {
         display: flex;
         align-items: center;
@@ -416,6 +440,49 @@
         color: var(--ink-soft);
       }
 
+      /* Chip menyala bergantian mengikuti urutan, dengan dua warna
+         bergantian yang tetap dari palet. */
+      @keyframes chip-glow-sage {
+        0%, 8% {
+          background: color-mix(in srgb, var(--action) 18%, transparent);
+          border-color: var(--action);
+        }
+        14%, 100% {
+          background: transparent;
+          border-color: var(--line-strong);
+        }
+      }
+
+      @keyframes chip-glow-warm {
+        0%, 8% {
+          background: color-mix(in srgb, var(--warn) 16%, transparent);
+          border-color: var(--warn);
+        }
+        14%, 100% {
+          background: transparent;
+          border-color: var(--line-strong);
+        }
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .chips li {
+          animation-duration: 8s;
+          animation-timing-function: ease-in-out;
+          animation-iteration-count: infinite;
+          /* Delay negatif: mulai di tengah siklus sehingga giliran menyala
+             bergerak dari kiri ke kanan. */
+          animation-delay: calc(var(--i, 0) * -0.47s);
+        }
+
+        .chips li:nth-child(odd) {
+          animation-name: chip-glow-sage;
+        }
+
+        .chips li:nth-child(even) {
+          animation-name: chip-glow-warm;
+        }
+      }
+
       /* ---------- Statement ---------- */
 
       .statement {
@@ -425,12 +492,14 @@
 
       .statement blockquote {
         margin: 0;
-        max-width: 26ch;
       }
 
       .statement blockquote p {
         margin: 0;
-        font-size: clamp(1.7rem, 3.6vw, 2.6rem);
+        /* em mengikuti ukuran huruf display-nya sendiri, jadi tetap terbaca
+           di desktop maupun mobile. */
+        max-width: 18em;
+        font-size: clamp(1.5rem, 3.6vw, 2.6rem);
         line-height: 1.3;
         letter-spacing: -0.03em;
         font-weight: 650;
@@ -442,6 +511,13 @@
         max-width: 56ch;
         color: var(--muted);
         font-size: 15px;
+      }
+
+      @media (max-width: 640px) {
+        .statement blockquote p {
+          font-size: clamp(1.35rem, 7vw, 1.7rem);
+          letter-spacing: -0.02em;
+        }
       }
 
       /* ---------- Split section ---------- */
@@ -698,10 +774,12 @@
             <p>Semua format ini masuk, satu format keluar - Markdown yang rapi dengan Peta Baca dan frontmatter.</p>
           </header>
           <ul class="chips" aria-label="Format yang didukung">
-            <li>PDF</li><li>EPUB</li><li>DOCX</li><li>PPTX</li><li>XLSX</li>
-            <li>XLS</li><li>ODS</li><li>CSV</li><li>HTML</li><li>TXT</li>
-            <li>MD</li><li>JSON</li><li>JSONL</li><li>XML</li><li>SRT</li>
-            <li>VTT</li><li>IMAGE</li>
+            <li style="--i: 0">PDF</li><li style="--i: 1">EPUB</li><li style="--i: 2">DOCX</li>
+            <li style="--i: 3">PPTX</li><li style="--i: 4">XLSX</li><li style="--i: 5">XLS</li>
+            <li style="--i: 6">ODS</li><li style="--i: 7">CSV</li><li style="--i: 8">HTML</li>
+            <li style="--i: 9">TXT</li><li style="--i: 10">MD</li><li style="--i: 11">JSON</li>
+            <li style="--i: 12">JSONL</li><li style="--i: 13">XML</li><li style="--i: 14">SRT</li>
+            <li style="--i: 15">VTT</li><li style="--i: 16">IMAGE</li>
           </ul>
         </div>
       </section>
@@ -768,7 +846,7 @@
 
     <footer class="site-footer">
       <div class="wrap footer-inner">
-        <p>© 2026 Markdoit · MIT</p>
+        <p>© 2026 Markdoit · Naonao</p>
         <nav aria-label="Tautan footer">
           <a href="https://github.com/Mambruk60/Makdoit">GitHub</a>
           <a href="https://github.com/Mambruk60/Makdoit/releases">Rilis</a>
