@@ -24,6 +24,30 @@
 
 ---
 
+## Mulai cepat
+
+Target: **Windows 11 x64**. Cocok untuk arsip pribadi/tim dan pipeline AI yang membutuhkan Markdown setia dari dokumen.
+
+| Ingin | Ambil dari | File |
+| --- | --- | --- |
+| Aplikasi desktop (GUI) | [Releases](https://github.com/Mambruk60/Makdoit/releases) | `Markdoit_0.1.0_x64-setup.exe` |
+| CLI | [Releases](https://github.com/Mambruk60/Makdoit/releases) | `Markdoit-0.1.0-portable-x64.zip` (berisi `markdoit-cli.exe`) |
+
+```powershell
+# konversi satu dokumen; hasil .md ditulis di sebelah file sumber
+markdoit-cli laporan.pdf
+
+# seluruh folder secara rekursif ke folder lain, plus laporan JSON
+markdoit-cli -r -d hasil arsip --json --report hasil\laporan.json
+
+# lihat hasil di layar tanpa menulis file
+markdoit-cli --stdout catatan.docx
+```
+
+Installer NSIS memasang aplikasi desktop; CLI tersedia di paket portable atau bisa dibangun dari sumber (`cargo build --release -p markdoit-cli`).
+
+---
+
 ## Fitur
 
 - **17 format sumber**: PDF, EPUB, DOCX, PPTX, XLSX, XLS, ODS, CSV, HTML/HTM, TXT, MD, JSON, JSONL, XML, SRT, VTT, dan gambar (PNG, JPG, JPEG, BMP, TIF, TIFF).
@@ -149,6 +173,8 @@ Frontend memakai `window.__TAURI__` (`withGlobalTauri: true`) sehingga tidak mem
 ---
 
 ## CLI
+
+CLI `markdoit-cli.exe` (di paket portable) untuk batch dan otomasi: banyak file sekaligus, laporan JSON, dan output deterministik untuk pipeline (mis. pemrosesan arsip atau RAG).
 
 ```
 markdoit-cli [OPTIONS] <INPUT>...
