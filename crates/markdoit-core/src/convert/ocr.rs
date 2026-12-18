@@ -56,7 +56,9 @@ fn create_ocr_engine() -> Result<(windows::Media::Ocr::OcrEngine, String)> {
 
 /// Masukkan byte ke random-access stream WinRT.
 #[cfg(windows)]
-fn stream_from_bytes(bytes: &[u8]) -> Result<windows::Storage::Streams::InMemoryRandomAccessStream> {
+fn stream_from_bytes(
+    bytes: &[u8],
+) -> Result<windows::Storage::Streams::InMemoryRandomAccessStream> {
     use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
 
     let stream = InMemoryRandomAccessStream::new().map_err(win)?;

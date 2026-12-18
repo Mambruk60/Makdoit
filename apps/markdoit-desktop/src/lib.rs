@@ -9,8 +9,8 @@ use tauri_plugin_shell::ShellExt;
 
 const FILTER_EXTENSIONS: &[&str] = &[
     "pdf", "epub", "docx", "pptx", "xlsx", "xls", "ods", "csv", "html", "htm", "txt", "md",
-    "markdown", "json", "jsonl", "ndjson", "xml", "srt", "vtt", "png", "jpg", "jpeg", "bmp",
-    "tif", "tiff",
+    "markdown", "json", "jsonl", "ndjson", "xml", "srt", "vtt", "png", "jpg", "jpeg", "bmp", "tif",
+    "tiff",
 ];
 
 /// Token pembatalan konversi yang sedang berjalan (satu batch pada satu waktu).

@@ -150,9 +150,7 @@ pub fn convert_bytes(
         SourceFormat::Csv => csv_doc::convert(bytes, &source_file)?,
         SourceFormat::Html => html::convert(bytes, &source_file)?,
         SourceFormat::Txt | SourceFormat::Md => text_doc::convert(bytes)?,
-        SourceFormat::Json | SourceFormat::Jsonl => {
-            json_doc::convert(bytes, &source_file, format)?
-        }
+        SourceFormat::Json | SourceFormat::Jsonl => json_doc::convert(bytes, &source_file, format)?,
         SourceFormat::Xml => xml_doc::convert(bytes)?,
         SourceFormat::Srt | SourceFormat::Vtt => subtitle::convert(bytes, format)?,
         SourceFormat::Image => image::convert(bytes, &source_file)?,

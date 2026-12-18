@@ -59,7 +59,14 @@ fn scanned_pdf_fixture(
             ops.push(Operation::new("q", vec![]));
             ops.push(Operation::new(
                 "cm",
-                vec![612.into(), 0.into(), 0.into(), 792.into(), 0.into(), 0.into()],
+                vec![
+                    612.into(),
+                    0.into(),
+                    0.into(),
+                    792.into(),
+                    0.into(),
+                    0.into(),
+                ],
             ));
             ops.push(Operation::new("Do", vec!["Im1".into()]));
             ops.push(Operation::new("Q", vec![]));
