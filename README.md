@@ -2,10 +2,22 @@
   <img src="logo.png" width="96" alt="Markdoit logo" />
 </p>
 
-# Markdoit
+<h1 align="center">Markdoit</h1>
 
-Studio konversi dokumen ke Markdown yang **deterministik, offline, dan tanpa AI generatif** untuk Windows 11.
-Dibangun dengan **Rust + Tauri v2**, satu workspace Cargo yang menghasilkan aplikasi desktop dan CLI.
+<p align="center">
+  Studio konversi dokumen ke Markdown yang <strong>deterministik, offline, dan tanpa AI generatif</strong> untuk Windows 11.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Mambruk60/Makdoit/releases"><img alt="Rilis" src="https://img.shields.io/github/v/release/Mambruk60/Makdoit?label=rilis&color=4d7256" /></a>
+  <a href="https://github.com/Mambruk60/Makdoit/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Mambruk60/Makdoit/ci.yml?label=CI" /></a>
+  <a href="https://github.com/Mambruk60/Makdoit/blob/main/LICENSE"><img alt="Lisensi MIT" src="https://img.shields.io/github/license/Mambruk60/Makdoit?label=lisensi&color=4d7256" /></a>
+  <a href="https://mambruk60.github.io/Makdoit/"><img alt="Situs" src="https://img.shields.io/badge/situs-mambruk60.github.io-4d7256" /></a>
+</p>
+
+<p align="center">
+  Dibangun dengan <strong>Rust + Tauri v2</strong>, satu workspace Cargo yang menghasilkan aplikasi desktop dan CLI.
+</p>
 
 > Kebijakan integritas data: tidak ada LLM yang menulis ulang, merangkum, menerjemahkan, atau memparafrase isi dokumen.
 > Setiap kata, angka, dan tanda baca diekstrak apa adanya; Rust hanya menambahkan struktur Markdown (heading, tabel, daftar, kutipan).

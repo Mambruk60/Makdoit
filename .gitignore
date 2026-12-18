@@ -1,6 +1,7 @@
 /target
 /apps/markdoit-desktop/gen
 /.impeccable
+/dist
 **/*.rs.bk
 *.pdb
 Thumbs.db

@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Build & publikasi rilis
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --workspace
+
+      - name: Build CLI
+        run: cargo build --release -p markdoit-cli
+
+      - name: Install Tauri CLI
+        run: npm install -g @tauri-apps/cli@^2
+
+      - name: Build installer desktop
+        working-directory: apps/markdoit-desktop
+        run: tauri build
+
+      - name: Siapkan paket portable
+        shell: pwsh
+        run: |
+          $ver = "${{ github.ref_name }}" -replace '^v', ''
+          $stage = "target/portable"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item LICENSE, logo.png, README.md $stage
+          Copy-Item target/release/markdoit-cli.exe, target/release/markdoit-desktop.exe $stage
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/Markdoit-$ver-portable-x64.zip" -Force
+
+      - name: Publikasikan ke GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            target/release/bundle/nsis/*setup.exe
+            dist/*portable-x64.zip
+          generate_release_notes: true
+          draft: false
+          prerelease: false

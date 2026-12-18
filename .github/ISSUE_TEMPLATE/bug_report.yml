@@ -1,0 +1,47 @@
+name: Laporan bug
+description: Sesuatu tidak berjalan seperti seharusnya
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Apa yang terjadi?
+      description: Deskripsi singkat masalahnya.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Yang diharapkan
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah reproduksi
+      placeholder: |
+        1. Buka aplikasi / jalankan perintah ...
+        2. Konversi file ...
+        3. Lihat error ...
+  - type: input
+    id: version
+    attributes:
+      label: Versi Markdoit
+      placeholder: "0.1.0"
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Antarmuka
+      options:
+        - Aplikasi desktop
+        - CLI
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Pesan error / log
+      render: text
+  - type: input
+    id: format
+    attributes:
+      label: Format file sumber
+      placeholder: PDF, DOCX, XLSX, gambar, ...

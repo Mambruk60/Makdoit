@@ -1,0 +1,30 @@
+name: Usulan fitur
+description: Ide untuk Markdoit
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah yang ingin diselesaikan
+      description: Apa yang sulit dilakukan sekarang?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Usulan solusi
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatif yang sudah dicoba
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Format input baru
+        - Kualitas output Markdown
+        - Aplikasi desktop
+        - CLI
+        - Performa
+        - Lainnya
