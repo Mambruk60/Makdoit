@@ -486,26 +486,31 @@
       }
 
       /* Chip menyala bergantian mengikuti urutan, dengan dua warna
-         bergantian yang tetap dari palet. */
+         bergantian yang tetap dari palet. Saat menyala, warna teks ikut
+         berubah - bukan hanya penanda latar. */
       @keyframes chip-glow-sage {
-        0%, 8% {
+        0%, 9% {
           background: color-mix(in srgb, var(--action) 18%, transparent);
           border-color: var(--action);
+          color: var(--sage-deep);
         }
-        14%, 100% {
+        15%, 100% {
           background: transparent;
           border-color: var(--line-strong);
+          color: var(--ink-soft);
         }
       }
 
       @keyframes chip-glow-warm {
-        0%, 8% {
+        0%, 9% {
           background: color-mix(in srgb, var(--warn) 16%, transparent);
           border-color: var(--warn);
+          color: var(--warn);
         }
-        14%, 100% {
+        15%, 100% {
           background: transparent;
           border-color: var(--line-strong);
+          color: var(--ink-soft);
         }
       }
 
