@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Markdoit - Dokumen apa pun menjadi Markdown</title>
+    <meta
+      name="description"
+      content="Markdoit mengubah PDF, Office, HTML, dan format lain menjadi Markdown terstruktur. Deterministik, offline, tanpa AI generatif. Gratis untuk Windows 11."
+    />
+    <link rel="icon" href="logo.png" type="image/png" />
+    <style>
+      :root {
+        --bg: #f6f8f5;
+        --surface: #ffffff;
+        --ink: #1d2a21;
+        --ink-soft: #40503f;
+        --muted: #5f6f5e;
+        --line: #e2e9e0;
+        --line-strong: #cdd9cb;
+        --action: #4d7256;
+        --action-hover: #3c5a44;
+        --mint-soft: #eef6ee;
+        --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+        --mono: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+        --radius: 12px;
+        --wrap: 1080px;
+        --section: clamp(64px, 9vw, 112px);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121814;
+          --surface: #1a211c;
+          --ink: #e8efe9;
+          --ink-soft: #c4d1c6;
+          --muted: #8fa191;
+          --line: #2c382f;
+          --line-strong: #3c4b40;
+          --mint-soft: #1f2a22;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      ::selection {
+        background: var(--mint-soft);
+        color: var(--ink);
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--action);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+        padding: 1px 5px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--surface);
+      }
+
+      .wrap {
+        max-width: var(--wrap);
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      .skip-link {
+        position: absolute;
+        left: 16px;
+        top: -48px;
+        padding: 8px 14px;
+        background: var(--surface);
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        z-index: 10;
+      }
+
+      .skip-link:focus-visible {
+        top: 12px;
+      }
+
+      /* ---------- Header ---------- */
+
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .header-inner {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        height: 64px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 17px;
+        letter-spacing: -0.02em;
+        text-decoration: none;
+      }
+
+      .brand img {
+        width: 28px;
+        height: 28px;
+        display: block;
+      }
+
+      .site-nav {
+        display: flex;
+        gap: 22px;
+        margin-left: auto;
+        font-size: 14px;
+      }
+
+      .site-nav a {
+        text-decoration: none;
+        color: var(--muted);
+      }
+
+      .site-nav a:hover {
+        color: var(--ink);
+      }
+
+      /* ---------- Buttons ---------- */
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        font-size: 14.5px;
+        font-weight: 600;
+        line-height: 1.2;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .button-solid {
+        background: var(--action);
+        color: #ffffff;
+      }
+
+      .button-solid:hover {
+        background: var(--action-hover);
+      }
+
+      .button-ghost {
+        border-color: var(--line-strong);
+        color: var(--ink);
+      }
+
+      .button-ghost:hover {
+        border-color: var(--ink-soft);
+      }
+
+      .header-inner > .button {
+        padding: 8px 16px;
+        font-size: 13.5px;
+      }
+
+      /* ---------- Hero ---------- */
+
+      .hero {
+        padding: clamp(48px, 8vw, 96px) 0 var(--section);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: clamp(32px, 5vw, 64px);
+        align-items: center;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2.4rem, 5.4vw, 3.9rem);
+        line-height: 1.04;
+        letter-spacing: -0.035em;
+        font-weight: 700;
+        text-wrap: balance;
+      }
+
+      .lede {
+        margin: 20px 0 0;
+        max-width: 52ch;
+        font-size: clamp(1.05rem, 1.6vw, 1.2rem);
+        line-height: 1.6;
+        color: var(--ink-soft);
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+      }
+
+      .smallprint {
+        margin: 18px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* ---------- Preview mock ---------- */
+
+      .preview {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: 0 24px 60px rgba(30, 50, 35, 0.1);
+        overflow: hidden;
+      }
+
+      .preview-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--line-strong);
+      }
+
+      .preview-title {
+        margin-left: 8px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      .preview-body {
+        padding: 18px 20px 24px;
+      }
+
+      .meta-table {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 0 16px;
+        margin: 0 0 18px;
+        font-size: 12px;
+      }
+
+      .meta-table dt {
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .meta-table dd {
+        margin: 0;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+        font-family: var(--mono);
+        color: var(--ink-soft);
+        overflow-wrap: anywhere;
+      }
+
+      .meta-table dt:last-of-type,
+      .meta-table dd:last-of-type {
+        border-bottom: none;
+      }
+
+      .md p {
+        margin: 6px 0;
+        font-size: 14px;
+      }
+
+      .md .md-h1 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .md .md-h2 {
+        font-size: 15px;
+        font-weight: 650;
+        color: var(--action);
+      }
+
+      .md .md-quote {
+        padding: 2px 0 2px 12px;
+        border-left: 2px solid var(--line-strong);
+        color: var(--muted);
+        font-style: italic;
+      }
+
+      /* ---------- Sections ---------- */
+
+      .section {
+        padding: var(--section) 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .section h2 {
+        margin: 0;
+        font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+        text-wrap: balance;
+      }
+
+      .section-head {
+        max-width: 46ch;
+        margin-bottom: clamp(28px, 4vw, 44px);
+      }
+
+      .section-head p {
+        margin: 12px 0 0;
+        color: var(--muted);
+      }
+
+      /* ---------- Feature rows ---------- */
+
+      .feature-list {
+        margin: 0;
+      }
+
+      .feature-row {
+        display: grid;
+        grid-template-columns: minmax(180px, 0.9fr) minmax(0, 2fr);
+        gap: clamp(16px, 4vw, 56px);
+        padding: 22px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .feature-row:last-child {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .feature-row dt {
+        font-weight: 650;
+        font-size: 15px;
+      }
+
+      .feature-row dt span {
+        display: block;
+        margin-top: 3px;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 400;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .feature-row dd {
+        margin: 0;
+        color: var(--ink-soft);
+        max-width: 62ch;
+      }
+
+      /* ---------- Format chips ---------- */
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .chips li {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        padding: 5px 11px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        color: var(--ink-soft);
+      }
+
+      /* ---------- Statement ---------- */
+
+      .statement {
+        padding: var(--section) 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .statement blockquote {
+        margin: 0;
+        max-width: 26ch;
+      }
+
+      .statement blockquote p {
+        margin: 0;
+        font-size: clamp(1.7rem, 3.6vw, 2.6rem);
+        line-height: 1.3;
+        letter-spacing: -0.03em;
+        font-weight: 650;
+        text-wrap: balance;
+      }
+
+      .statement blockquote footer {
+        margin-top: 18px;
+        max-width: 56ch;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      /* ---------- Split section ---------- */
+
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+        gap: clamp(24px, 5vw, 72px);
+      }
+
+      .split p {
+        margin: 0 0 14px;
+        color: var(--ink-soft);
+      }
+
+      .plain-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .plain-list li {
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+        color: var(--ink-soft);
+      }
+
+      .plain-list li:last-child {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .plain-list strong {
+        color: var(--ink);
+        font-weight: 650;
+      }
+
+      /* ---------- Donation ---------- */
+
+      .donate {
+        background: var(--mint-soft);
+      }
+
+      .donate-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+        flex-wrap: wrap;
+      }
+
+      .donate p {
+        margin: 10px 0 0;
+        max-width: 56ch;
+        color: var(--ink-soft);
+      }
+
+      /* ---------- Download ---------- */
+
+      .download-inner {
+        text-align: center;
+        max-width: 620px;
+        margin: 0 auto;
+      }
+
+      .download p {
+        margin: 12px 0 0;
+        color: var(--muted);
+      }
+
+      .download .hero-actions {
+        justify-content: center;
+      }
+
+      /* ---------- Footer ---------- */
+
+      .site-footer {
+        padding: 28px 0 36px;
+      }
+
+      .footer-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .footer-inner p {
+        margin: 0;
+      }
+
+      .footer-inner nav {
+        display: flex;
+        gap: 18px;
+      }
+
+      .footer-inner a {
+        text-decoration: none;
+        color: var(--muted);
+      }
+
+      .footer-inner a:hover {
+        color: var(--ink);
+      }
+
+      /* ---------- Responsive ---------- */
+
+      @media (max-width: 860px) {
+        .site-nav {
+          display: none;
+        }
+
+        .header-inner > .button {
+          margin-left: auto;
+        }
+
+        .hero-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .feature-row {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+
+        .split {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        .button {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Lewati ke konten</a>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./" aria-label="Markdoit, kembali ke atas">
+          <img src="logo.png" alt="" width="28" height="28" />
+          <span>Markdoit</span>
+        </a>
+        <nav class="site-nav" aria-label="Utama">
+          <a href="#fitur">Fitur</a>
+          <a href="#format">Format</a>
+          <a href="#privasi">Privasi</a>
+          <a href="#donasi">Donasi</a>
+          <a href="https://github.com/Mambruk60/Makdoit">GitHub</a>
+        </nav>
+        <a class="button button-solid" href="https://github.com/Mambruk60/Makdoit/releases/tag/v0.1.0">Unduh</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div>
+            <h1>Dokumen apa pun, jadi Markdown yang rapi.</h1>
+            <p class="lede">
+              Markdoit mengubah PDF, Office, HTML, dan format lain menjadi
+              <code>.md</code> terstruktur - deterministik, offline, tanpa AI
+              generatif yang menulis ulang isi.
+            </p>
+            <div class="hero-actions">
+              <a class="button button-solid" href="https://github.com/Mambruk60/Makdoit/releases/tag/v0.1.0">
+                Unduh untuk Windows
+              </a>
+              <a class="button button-ghost" href="https://github.com/Mambruk60/Makdoit">
+                Lihat di GitHub
+              </a>
+            </div>
+            <p class="smallprint">Windows 11 · Gratis · MIT · Aplikasi desktop dan CLI</p>
+          </div>
+
+          <div class="preview" aria-hidden="true">
+            <div class="preview-head">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="preview-title">pratinjau.md</span>
+            </div>
+            <div class="preview-body">
+              <dl class="meta-table">
+                <dt>title</dt><dd>Catatan Rapat</dd>
+                <dt>source</dt><dd>contoh.html</dd>
+                <dt>format</dt><dd>HTML</dd>
+                <dt>sha256</dt><dd>5902592c…eef4</dd>
+              </dl>
+              <div class="md">
+                <p class="md-h1">Catatan Rapat</p>
+                <p class="md-h2">Agenda</p>
+                <p>1. Evaluasi konversi triwulan IV.</p>
+                <p>2. Migrasi arsip ke Markdown.</p>
+                <p class="md-quote">“Integritas teks lebih penting daripada kecepatan.”</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="fitur" class="section">
+        <div class="wrap">
+          <header class="section-head">
+            <h2>Dibuat untuk arsip yang serius</h2>
+            <p>Konversi yang bisa dipercaya untuk arsip pribadi, tim, dan pipeline AI yang butuh input setia.</p>
+          </header>
+          <dl class="feature-list">
+            <div class="feature-row">
+              <dt>17 format sumber <span>input</span></dt>
+              <dd>
+                PDF, EPUB, DOCX, PPTX, XLSX, XLS, ODS, CSV, HTML, TXT, MD, JSON,
+                JSONL, XML, SRT, VTT, serta gambar PNG/JPG/BMP/TIFF.
+              </dd>
+            </div>
+            <div class="feature-row">
+              <dt>OCR lokal <span>offline</span></dt>
+              <dd>
+                PDF hasil scan dan gambar dibaca dengan OCR Windows 11 - tanpa
+                mengirim halaman ke mana pun. Halaman yang punya lapisan teks
+                asli tidak di-OCR.
+              </dd>
+            </div>
+            <div class="feature-row">
+              <dt>Deterministik <span>audit</span></dt>
+              <dd>
+                Input yang sama menghasilkan output identik byte-per-byte.
+                Timestamp bisa dikunci, dan SHA-256 sumber plus versi extractor
+                tercatat di frontmatter.
+              </dd>
+            </div>
+            <div class="feature-row">
+              <dt>Dua antarmuka <span>gui + cli</span></dt>
+              <dd>
+                Aplikasi desktop Tauri dengan drag &amp; drop dan pratinjau
+                langsung, plus CLI untuk batch, laporan JSON, dan otomasi.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="format" class="section">
+        <div class="wrap">
+          <header class="section-head">
+            <h2>Satu tujuan: .md</h2>
+            <p>Semua format ini masuk, satu format keluar - Markdown yang rapi dengan Peta Baca dan frontmatter.</p>
+          </header>
+          <ul class="chips" aria-label="Format yang didukung">
+            <li>PDF</li><li>EPUB</li><li>DOCX</li><li>PPTX</li><li>XLSX</li>
+            <li>XLS</li><li>ODS</li><li>CSV</li><li>HTML</li><li>TXT</li>
+            <li>MD</li><li>JSON</li><li>JSONL</li><li>XML</li><li>SRT</li>
+            <li>VTT</li><li>IMAGE</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="statement">
+        <div class="wrap">
+          <blockquote>
+            <p>Tidak ada AI yang menulis ulang, merangkum, atau menerjemahkan isi dokumen Anda.</p>
+            <footer>
+              Setiap kata, angka, dan tanda baca diekstrak apa adanya - Rust
+              hanya menambahkan struktur Markdown seperti heading, tabel, dan daftar.
+            </footer>
+          </blockquote>
+        </div>
+      </section>
+
+      <section id="privasi" class="section">
+        <div class="wrap split">
+          <h2>Offline sepenuhnya.</h2>
+          <div>
+            <p>
+              Markdoit berjalan sepenuhnya di mesin Anda. Tidak ada unggahan,
+              tidak ada telemetri, tidak ada panggilan jaringan saat runtime.
+            </p>
+            <ul class="plain-list">
+              <li><strong>Lokal</strong> - konversi, OCR, dan penulisan file semuanya di perangkat Anda.</li>
+              <li><strong>Auditable</strong> - hash sumber dan metadata OCR ikut tercatat di setiap file.</li>
+              <li><strong>Jujur</strong> - tanpa model generatif; struktur Markdown hanya ditambahkan, bukan isinya.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="donasi" class="section donate">
+        <div class="wrap donate-inner">
+          <div>
+            <h2>Dukung Markdoit</h2>
+            <p>
+              Markdoit gratis dan tetap gratis. Donasi membiayai format baru,
+              perbaikan bug, dan rilis berkelanjutan.
+            </p>
+          </div>
+          <a class="button button-solid" href="https://github.com/sponsors/Mambruk60">
+            Jadi Sponsor
+          </a>
+        </div>
+      </section>
+
+      <section class="section download">
+        <div class="wrap download-inner">
+          <h2>Unduh Markdoit 0.1.0</h2>
+          <p>Windows 11 x64 · installer NSIS atau versi portable · gratis</p>
+          <div class="hero-actions">
+            <a class="button button-solid" href="https://github.com/Mambruk60/Makdoit/releases/tag/v0.1.0">
+              Installer (.exe)
+            </a>
+            <a class="button button-ghost" href="https://github.com/Mambruk60/Makdoit/releases">
+              Semua rilis
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <p>© 2026 Markdoit · MIT</p>
+        <nav aria-label="Tautan footer">
+          <a href="https://github.com/Mambruk60/Makdoit">GitHub</a>
+          <a href="https://github.com/Mambruk60/Makdoit/releases">Rilis</a>
+          <a href="https://github.com/sponsors/Mambruk60">Sponsor</a>
+          <a href="https://github.com/Mambruk60/Makdoit/blob/main/README.md">Dokumentasi</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
