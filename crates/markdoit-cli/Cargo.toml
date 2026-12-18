@@ -1,0 +1,21 @@
+[package]
+name = "markdoit-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Command-line document-to-Markdown converter for Markdoit"
+
+[[bin]]
+name = "markdoit-cli"
+path = "src/main.rs"
+
+[dependencies]
+markdoit-core = { path = "../markdoit-core" }
+clap = { version = "4", features = ["derive"] }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rayon.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

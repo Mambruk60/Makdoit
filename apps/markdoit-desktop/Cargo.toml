@@ -1,0 +1,22 @@
+[package]
+name = "markdoit-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Markdoit desktop studio (Tauri v2)"
+
+[lib]
+name = "markdoit_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-shell = "2"
+serde.workspace = true
+serde_json.workspace = true
+markdoit-core = { path = "../../crates/markdoit-core" }

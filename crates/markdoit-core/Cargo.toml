@@ -1,0 +1,44 @@
+[package]
+name = "markdoit-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Deterministic document-to-Markdown conversion engine for Markdoit"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+rayon.workspace = true
+chrono.workspace = true
+regex.workspace = true
+sha2 = "0.10"
+pdf-extract = "0.12"
+epub = "2.1"
+scraper = "0.29"
+htmd = "0.7"
+calamine = { version = "0.40", features = ["dates"] }
+csv = "1.4"
+encoding_rs = "0.8"
+zip = "9"
+quick-xml = "0.42"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Foundation",
+    "Globalization",
+    "Data_Pdf",
+    "Media_Ocr",
+    "Graphics_Imaging",
+    "Storage_Streams",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true
+zip = "9"
+lopdf = "0.42"
+criterion = { version = "0.8", features = ["html_reports"] }
+
+[[bench]]
+name = "convert"
+harness = false

@@ -1,0 +1,7 @@
+/target
+/apps/markdoit-desktop/gen
+/.impeccable
+**/*.rs.bk
+*.pdb
+Thumbs.db
+.DS_Store

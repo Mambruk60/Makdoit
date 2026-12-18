@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Markdoit</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="logo.png" alt="" />
+        </div>
+        <div class="brand-text">
+          <h1>Markdoit</h1>
+          <p>Studio konversi dokumen ke Markdown</p>
+        </div>
+      </div>
+      <div class="topbar-badges">
+        <span class="badge badge-sage">100% offline</span>
+        <span class="badge">deterministik</span>
+        <button id="theme-btn" class="ghost theme-btn" type="button" title="Ganti tema" aria-label="Ganti tema">☾</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel panel-source" aria-labelledby="source-title">
+        <div class="panel-head">
+          <h2 id="source-title">Dokumen Sumber</h2>
+          <button id="clear-btn" class="ghost" type="button">Bersihkan</button>
+        </div>
+
+        <div id="dropzone" class="dropzone">
+          <div class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12" /><path d="m7 10 5 5 5-5" />
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+          </div>
+          <p class="drop-title">Taruh dokumen di sini</p>
+          <p class="drop-hint">PDF · EPUB · DOCX · PPTX · XLSX · XLS · ODS · CSV · HTML</p>
+          <button id="pick-btn" class="primary" type="button">Pilih Dokumen</button>
+          <p class="drop-shortcut">atau tekan <kbd>Ctrl</kbd> + <kbd>O</kbd></p>
+        </div>
+
+        <ul id="file-list" class="file-list" aria-label="Daftar dokumen"></ul>
+
+        <div class="output-row">
+          <div class="output-label">
+            <span class="label">Folder output</span>
+            <span id="out-label" class="path" title="Sama dengan folder sumber">Sama dengan folder sumber</span>
+          </div>
+          <button id="out-btn" class="secondary" type="button">Pilih Folder</button>
+        </div>
+
+        <label class="toggle-row">
+          <input id="ocr-toggle" type="checkbox" checked />
+          <span class="toggle-text">
+            <span class="toggle-title">OCR PDF hasil scan</span>
+            <span class="toggle-hint">Halaman tanpa lapisan teks dibaca dengan OCR Windows 11</span>
+          </span>
+        </label>
+
+        <button id="convert-btn" class="primary wide" type="button" disabled>
+          Konversi ke Markdown
+        </button>
+        <button id="cancel-btn" class="secondary wide" type="button" hidden>
+          Batalkan Konversi
+        </button>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="panel panel-preview" aria-labelledby="preview-title">
+        <div class="panel-head">
+          <h2 id="preview-title">Pratinjau</h2>
+          <div class="preview-actions">
+            <span id="preview-meta" class="meta"></span>
+            <button id="edit-btn" class="ghost" type="button" hidden>Edit</button>
+            <button id="save-btn" class="ghost save" type="button" hidden>Simpan</button>
+            <button id="discard-btn" class="ghost" type="button" hidden>Batal</button>
+            <button id="open-btn" class="ghost" type="button" hidden>Buka Folder</button>
+          </div>
+        </div>
+        <div id="preview" class="preview-body">
+          <div class="preview-empty">
+            <div class="preview-empty-mark" aria-hidden="true">M↓</div>
+            <p><strong>Belum ada pratinjau</strong></p>
+            <p>Konversi dokumen, lalu klik salah satu hasil untuk melihat Markdown-nya di sini.</p>
+          </div>
+        </div>
+        <textarea id="editor" class="editor" spellcheck="false" hidden
+                  aria-label="Editor Markdown"></textarea>
+      </section>
+    </main>
+
+    <script src="vendor/marked.umd.js"></script>
+    <script src="vendor/purify.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
