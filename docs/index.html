@@ -489,12 +489,12 @@
          bergantian yang tetap dari palet. Saat menyala, warna teks ikut
          berubah - bukan hanya penanda latar. */
       @keyframes chip-glow-sage {
-        0%, 9% {
-          background: color-mix(in srgb, var(--action) 18%, transparent);
+        0%, 16% {
+          background: color-mix(in srgb, var(--action) 30%, transparent);
           border-color: var(--action);
           color: var(--sage-deep);
         }
-        15%, 100% {
+        22%, 100% {
           background: transparent;
           border-color: var(--line-strong);
           color: var(--ink-soft);
@@ -502,12 +502,12 @@
       }
 
       @keyframes chip-glow-warm {
-        0%, 9% {
-          background: color-mix(in srgb, var(--warn) 16%, transparent);
+        0%, 16% {
+          background: color-mix(in srgb, var(--warn) 28%, transparent);
           border-color: var(--warn);
           color: var(--warn);
         }
-        15%, 100% {
+        22%, 100% {
           background: transparent;
           border-color: var(--line-strong);
           color: var(--ink-soft);
