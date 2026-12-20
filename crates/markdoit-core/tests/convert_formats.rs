@@ -574,6 +574,25 @@ fn txt_and_md_are_passed_through() {
 }
 
 #[test]
+fn txt_normalizes_ligatures_and_zero_width() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("normal.txt");
+    fs::write(&path, "ﬁle a\u{200B}b").unwrap();
+    let doc = convert_path(&path, &options()).unwrap();
+    assert_eq!(doc.body, "file ab\n");
+}
+
+#[test]
+fn txt_repairs_mojibake() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("mojibake.txt");
+    // Isi file adalah UTF-8 (e-acute) yang terbaca sebagai Windows-1252.
+    fs::write(&path, "Kopi \u{C3}\u{A9}cer").unwrap();
+    let doc = convert_path(&path, &options()).unwrap();
+    assert_eq!(doc.body, "Kopi \u{E9}cer\n");
+}
+
+#[test]
 fn md_input_never_overwrites_itself() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("catatan.md");

@@ -187,7 +187,9 @@ fn assemble(
     source_sha256: &str,
     opts: &ConvertOptions,
 ) -> Result<ConvertedDocument> {
-    raw.body = markdown::trim_blank_edges(&markdown::normalize_newlines(&raw.body));
+    raw.body = markdown::trim_blank_edges(&markdown::normalize_newlines(
+        &markdown::normalize_text(&raw.body),
+    ));
     if raw.body.trim().is_empty() {
         return Err(MarkdoitError::EmptyDocument { path: source_file });
     }

@@ -1,5 +1,10 @@
 //! Utilitas Markdown bersama untuk semua extractor.
 
+use std::borrow::Cow;
+use std::sync::OnceLock;
+
+use encoding_rs::WINDOWS_1252;
+
 /// Seragamkan CRLF/CR menjadi LF tanpa menyentuh karakter lain.
 pub fn normalize_newlines(input: &str) -> String {
     input.replace("\r\n", "\n").replace('\r', "\n")
@@ -12,6 +17,84 @@ pub fn trim_blank_edges(input: &str) -> String {
         out.push('\n');
     }
     out
+}
+
+/// Normalisasi teks hasil ekstraksi: perbaiki mojibake yang jelas, ganti
+/// ligatur tipografi, lalu buang karakter zero-width yang tidak bermakna.
+/// Urutannya mojibake -> ligatur -> zero-width.
+pub fn normalize_text(input: &str) -> String {
+    let repaired = repair_mojibake(input);
+    let mut out = String::with_capacity(repaired.len());
+    for ch in repaired.chars() {
+        match ch {
+            '\u{FB00}' => out.push_str("ff"),
+            '\u{FB01}' => out.push_str("fi"),
+            '\u{FB02}' => out.push_str("fl"),
+            '\u{FB03}' => out.push_str("ffi"),
+            '\u{FB04}' => out.push_str("ffl"),
+            '\u{FB05}' | '\u{FB06}' => out.push_str("st"),
+            // Zero-width yang tidak membawa makna. ZWNJ/ZWJ (U+200C/U+200D)
+            // sengaja dipertahankan karena bermakna di beberapa aksara.
+            '\u{200B}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}' => {}
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+/// Perbaiki mojibake khas "UTF-8 yang terbaca sebagai Windows-1252"
+/// (`Ã©`, `â€œ`, ...) hanya bila hasilnya jelas: teks memuat penanda khas,
+/// re-encode ke Windows-1252 lalu decode UTF-8 berhasil, dan jumlah U+FFFD
+/// tidak bertambah. Selain itu teks dibiarkan apa adanya.
+fn repair_mojibake(input: &str) -> Cow<'_, str> {
+    if !(input.contains('Ã') || input.contains('Â') || input.contains("â€")) {
+        return Cow::Borrowed(input);
+    }
+    let Some(bytes) = encode_windows_1252(input) else {
+        return Cow::Borrowed(input);
+    };
+    let Ok(decoded) = std::str::from_utf8(&bytes) else {
+        return Cow::Borrowed(input);
+    };
+    if decoded.matches('\u{FFFD}').count() > input.matches('\u{FFFD}').count() {
+        return Cow::Borrowed(input);
+    }
+    Cow::Owned(decoded.to_string())
+}
+
+/// Tabel balik Windows-1252 (karakter -> byte), dibangun sekali per proses
+/// lalu diurutkan berdasarkan karakter agar pencarian memakai binary search.
+fn windows_1252_reverse() -> &'static [(char, u8)] {
+    static TABLE: OnceLock<Vec<(char, u8)>> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        let mut table: Vec<(char, u8)> = Vec::with_capacity(256);
+        for byte in 0u8..=255 {
+            let single = [byte];
+            let decoded = WINDOWS_1252.decode(&single).0;
+            let mut chars = decoded.chars();
+            if let (Some(ch), None) = (chars.next(), chars.next()) {
+                if ch != '\u{FFFD}' {
+                    table.push((ch, byte));
+                }
+            }
+        }
+        table.sort_unstable_by_key(|(ch, _)| *ch);
+        table
+    })
+}
+
+/// Encode ke Windows-1252; `None` bila ada karakter yang tidak terwakili.
+fn encode_windows_1252(input: &str) -> Option<Vec<u8>> {
+    let table = windows_1252_reverse();
+    input
+        .chars()
+        .map(|ch| {
+            table
+                .binary_search_by_key(&ch, |(known, _)| *known)
+                .ok()
+                .map(|index| table[index].1)
+        })
+        .collect()
 }
 
 /// Escape isi sel tabel: pipa dan newline tidak boleh merusak struktur tabel.
@@ -132,5 +215,39 @@ mod tests {
         assert!(block.ends_with("\n````\n"));
         assert_eq!(fenced_block("biasa", "xml"), "```xml\nbiasa\n```\n");
         assert_eq!(fenced_block("  \n", "xml"), "");
+    }
+
+    #[test]
+    fn normalize_text_expands_ligatures_and_drops_zero_width() {
+        assert_eq!(
+            normalize_text("ﬀﬃﬄﬁﬂﬅﬆ"),
+            "ffffifflfiflstst" // ff + ffi + ffl + fi + fl + st + st
+        );
+        // U+200B, U+2060, U+FEFF, U+00AD dibuang.
+        assert_eq!(
+            normalize_text("a\u{200B}b\u{2060}c\u{FEFF}d\u{00AD}e"),
+            "abcde"
+        );
+        // ZWNJ/ZWJ bermakna di beberapa aksara: harus dipertahankan.
+        assert_eq!(normalize_text("a\u{200C}b\u{200D}c"), "a\u{200C}b\u{200D}c");
+    }
+
+    #[test]
+    fn normalize_text_repairs_real_mojibake() {
+        // E2 80 9C/E2 80 9D di windows-1252 terbaca sebagai â€œ/â€.
+        assert_eq!(normalize_text("â€œhaloâ€\u{9d}"), "“halo”");
+        assert_eq!(normalize_text("Â£"), "£");
+        assert_eq!(normalize_text("Ã©"), "é");
+    }
+
+    #[test]
+    fn normalize_text_leaves_genuine_text_alone() {
+        // "Ã" sah sebagai huruf Portugis; re-decode bukan UTF-8 valid.
+        assert_eq!(
+            normalize_text("Ã adalah huruf Portugis."),
+            "Ã adalah huruf Portugis."
+        );
+        assert_eq!(normalize_text("Teks biasa."), "Teks biasa.");
+        assert_eq!(normalize_text(""), "");
     }
 }
