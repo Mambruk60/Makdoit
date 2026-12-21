@@ -4,6 +4,22 @@ Semua perubahan penting pada Markdoit dicatat di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/)
 dan versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Unreleased]
+
+### Diubah
+
+- **Normalisasi teks** hasil ekstraksi: ligatur tipografi (`ﬁ`, `ﬂ`, ...) diperluas,
+  karakter zero-width yang tidak bermakna dibuang, dan mojibake khas
+  "UTF-8 terbaca sebagai Windows-1252" (`Ã©`, `â€œ`) diperbaiki secara konservatif.
+- **PDF**: header/footer dan nomor halaman yang berulang di tepi halaman dibuang
+  otomatis, tanpa menyentuh baris isi di tengah halaman.
+
+### Ditambahkan
+
+- **Audit halaman kosong**: field `empty_pages` di frontmatter (hanya muncul bila
+  lebih dari 0), laporan JSON, dan peringatan CLI untuk mendeteksi truncation
+  saat ekstraksi PDF.
+
 ## [0.1.0] - 2026-12-18
 
 Rilis pertama Markdoit: studio konversi dokumen ke Markdown yang deterministik,

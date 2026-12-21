@@ -249,7 +249,7 @@ extractor_version: "0.1.0"
 ...
 ```
 
-Untuk PDF, frontmatter juga memuat `extraction` (`text`, `ocr`, atau `text+ocr`), `page_count`, `ocr_pages` (bila OCR dipakai), dan `ocr_engine`. Semua output memuat `source_sha256` dan `extractor_version` untuk audit.
+Untuk PDF, frontmatter juga memuat `extraction` (`text`, `ocr`, atau `text+ocr`), `page_count`, `ocr_pages` (bila OCR dipakai), `ocr_engine`, dan `empty_pages` (jumlah halaman kosong setelah ekstraksi/OCR; hanya muncul bila lebih dari 0, untuk audit truncation). Semua output memuat `source_sha256` dan `extractor_version` untuk audit.
 
 Aturan anchor (sama untuk TOC dan pratinjau GUI):
 
@@ -278,7 +278,7 @@ Heuristik heading PDF hanya **menambahkan** penanda `#` berdasarkan pola baris (
 
 | Format | Yang dipertahankan | Batasan yang diketahui |
 | --- | --- | --- |
-| PDF | Teks semua halaman berurutan, paragraf, heading heuristik; halaman scan dibaca OCR bila diaktifkan. | OCR bersifat perkiraan terbaik: bisa salah baca kata. OCR bergantung pada language pack Windows (en-US terpasang; id-ID opsional). Layout multi-kolom bisa menghasilkan urutan baca yang kurang ideal. |
+| PDF | Teks semua halaman berurutan, paragraf, heading heuristik; header/footer dan nomor halaman yang berulang di tepi halaman dibuang otomatis; halaman scan dibaca OCR bila diaktifkan. | OCR bersifat perkiraan terbaik: bisa salah baca kata. OCR bergantung pada language pack Windows (en-US terpasang; id-ID opsional). Layout multi-kolom bisa menghasilkan urutan baca yang kurang ideal. |
 | EPUB | Urutan `spine`, judul bab, heading, list, tabel, tautan. | Item non-linear (nav) dilewati. Gambar tidak diekstrak. |
 | DOCX | Heading 1–6, bold/italic/strike, bullet/numbered list, tabel (termasuk `gridSpan`), hyperlink, footnote, gambar ke `assets/`. | Text box kompleks dan vertical merge tabel disederhanakan. |
 | PPTX | Semua slide sesuai urutan presentasi, teks, bold/italic, bullet/numbered list, tabel, hyperlink. | Gambar dan speaker notes tidak diekstrak; bullet warisan layout master tidak selalu terdeteksi. |
@@ -320,10 +320,10 @@ Untuk PDF hasil scan, gunakan file PDF sendiri; halaman tanpa teks akan diproses
 cargo test --workspace
 ```
 
-- **37 unit test**: slug/TOC, frontmatter, util tabel & fenced block, decoding teks (BOM/Windows-1252), heuristik heading PDF (termasuk pemisahan heading OCR), merge teks+OCR, parsing DOCX, PPTX, CSV, HTML, spreadsheet, JSON/JSONL, subtitle, batas arsip ZIP, hash SHA-256, sanitasi nama aset.
-- **21 integration test**: fixture DOCX, EPUB, PPTX, XLSX, ODS, CSV, HTML, PDF, TXT/MD, JSON/JSONL, XML, dan SRT/VTT dibuat sungguhan lalu dikonversi end-to-end, termasuk penulisan aset gambar, batch paralel, penamaan output unik, dan input `.md` yang tidak menimpa sumbernya.
+- **44 unit test**: slug/TOC, frontmatter, util tabel & fenced block, decoding teks (BOM/Windows-1252), normalisasi teks (ligatur, zero-width, mojibake), heuristik heading PDF (termasuk pemisahan heading OCR), pembersihan header/footer dan nomor halaman PDF, merge teks+OCR, parsing DOCX, PPTX, CSV, HTML, spreadsheet, JSON/JSONL, subtitle, batas arsip ZIP, hash SHA-256, sanitasi nama aset.
+- **25 integration test**: fixture DOCX, EPUB, PPTX, XLSX, ODS, CSV, HTML, PDF, TXT/MD, JSON/JSONL, XML, dan SRT/VTT dibuat sungguhan lalu dikonversi end-to-end, termasuk normalisasi teks, pembersihan margin PDF, audit halaman kosong, penulisan aset gambar, batch paralel, penamaan output unik, dan input `.md` yang tidak menimpa sumbernya.
 - **5 integration test OCR** (Windows + language pack OCR): PDF hasil scan berisi gambar tanpa lapisan teks dikonversi end-to-end lewat OCR, termasuk PDF terenkripsi owner-password dan lapisan teks rusak yang membuat ekstraktor panic (jatuh ke OCR, bukan gagal); file gambar (JPEG) juga dikonversi lewat OCR, dan gambar rusak dilaporkan sebagai error IMAGE.
-- **4 integration test CLI**: laporan JSON, `--report`, `--dry-run`, `--stdout`, dan batch campuran sukses/gagal.
+- **5 integration test CLI**: laporan JSON, `--report`, `--dry-run`, `--stdout`, batch campuran sukses/gagal, dan peringatan `empty_pages` untuk PDF dengan halaman kosong.
 
 ### Fuzzing & benchmark
 
