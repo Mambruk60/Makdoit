@@ -4,6 +4,7 @@
 //! apa adanya; OCR hanya dipakai untuk halaman yang tidak punya teks (mode
 //! `auto`) atau seluruh halaman bila diminta (`force`).
 
+use std::collections::{HashMap, HashSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::OnceLock;
 
@@ -75,6 +76,8 @@ pub(super) fn convert(
 
     // 3. Gabungkan hasil OCR ke halaman yang tepat.
     let (ocr_pages, ocr_engine, extraction) = merge_ocr(&mut pages, ocr_result.as_ref(), opts.ocr);
+    // 4. Buang header/footer dan nomor halaman yang berulang di tepi halaman.
+    strip_repeated_margins(&mut pages);
     let page_count = pages.len();
 
     let mut body = String::new();
@@ -167,6 +170,150 @@ fn merge_ocr(
         ExtractionMethod::Mixed
     };
     (used, Some(ocr.engine.clone()), extraction)
+}
+
+/// Zona tepi halaman tempat header/footer bisa muncul.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum MarginZone {
+    Top,
+    Bottom,
+}
+
+/// Buang header/footer dan nomor halaman yang berulang di zona tepi.
+///
+/// Kandidat hanya 2 baris non-kosong pertama dan 2 terakhir tiap halaman;
+/// baris tengah tidak pernah tersentuh. Sebuah baris dibuang bila signature-nya
+/// muncul di cukup banyak halaman berbeda pada zona yang sama. Halaman tidak
+/// pernah dikosongkan: bila semua barisnya terbuang, halaman asli dipertahankan.
+///
+/// Mengembalikan jumlah baris yang dibuang.
+fn strip_repeated_margins(pages: &mut [String]) -> usize {
+    if pages.len() < 3 {
+        return 0;
+    }
+    let threshold = margin_threshold(pages.len());
+
+    // Signature tiap baris non-kosong, bersama indeks baris aslinya.
+    let signatures: Vec<Vec<(usize, String)>> = pages
+        .iter()
+        .map(|page| {
+            page.lines()
+                .enumerate()
+                .filter(|(_, line)| !line.trim().is_empty())
+                .map(|(index, line)| (index, margin_signature(line)))
+                .collect()
+        })
+        .collect();
+
+    // Halaman berbeda tempat signature muncul, dipisah per zona.
+    let mut seen: HashMap<MarginZone, HashMap<String, HashSet<usize>>> = HashMap::new();
+    for (page_index, lines) in signatures.iter().enumerate() {
+        for (_, zone, signature) in margin_candidates(lines) {
+            seen.entry(zone)
+                .or_default()
+                .entry(signature.to_string())
+                .or_default()
+                .insert(page_index);
+        }
+    }
+
+    let mut removed = 0;
+    for (page_index, page) in pages.iter_mut().enumerate() {
+        let mut drop: HashSet<usize> = HashSet::new();
+        for (line_index, zone, signature) in margin_candidates(&signatures[page_index]) {
+            let repeated = seen
+                .get(&zone)
+                .and_then(|by_signature| by_signature.get(signature))
+                .is_some_and(|pages_seen| pages_seen.len() >= threshold);
+            if repeated {
+                drop.insert(line_index);
+            }
+        }
+        if drop.is_empty() {
+            continue;
+        }
+        let kept: Vec<&str> = page
+            .lines()
+            .enumerate()
+            .filter(|(index, _)| !drop.contains(index))
+            .map(|(_, line)| line)
+            .collect();
+        if kept.iter().all(|line| line.trim().is_empty()) {
+            continue;
+        }
+        *page = kept.join("\n");
+        removed += drop.len();
+    }
+    removed
+}
+
+/// Baris kandidat zona tepi: (indeks baris, zona, signature).
+///
+/// Baris yang jatuh di kedua zona sekaligus (halaman sangat pendek) dianggap
+/// isi tengah yang ambigu, jadi tidak pernah dibuang.
+fn margin_candidates(lines: &[(usize, String)]) -> Vec<(usize, MarginZone, &str)> {
+    let top_end = lines.len().min(2);
+    let bottom_start = lines.len().saturating_sub(2);
+    let mut candidates = Vec::new();
+    for (position, (line_index, signature)) in lines.iter().enumerate() {
+        let in_top = position < top_end;
+        let in_bottom = position >= bottom_start;
+        let zone = match (in_top, in_bottom) {
+            (true, false) => MarginZone::Top,
+            (false, true) => MarginZone::Bottom,
+            _ => continue,
+        };
+        candidates.push((*line_index, zone, signature.as_str()));
+    }
+    candidates
+}
+
+/// Ambang kemunculan: minimal 3 halaman atau 30% dari jumlah halaman.
+fn margin_threshold(page_count: usize) -> usize {
+    (page_count * 3).div_ceil(10).max(3)
+}
+
+/// Signature baris margin: trim, lowercase, deret digit -> `#`, spasi rapat.
+/// Nomor halaman murni (angka desimal atau angka romawi) memakai satu kelas
+/// yang sama, `__nomor__`, sehingga `12`, `iv`, dan `xiv` dianggap setara.
+fn margin_signature(line: &str) -> String {
+    let normalized = line.trim().to_lowercase();
+    let collapsed = normalized.split_whitespace().collect::<Vec<_>>().join(" ");
+    if collapsed.is_empty() {
+        return String::new();
+    }
+    if is_page_number(&collapsed) {
+        return "__nomor__".to_string();
+    }
+    let mut signature = String::with_capacity(collapsed.len());
+    let mut in_digits = false;
+    for c in collapsed.chars() {
+        if c.is_ascii_digit() {
+            if !in_digits {
+                signature.push('#');
+                in_digits = true;
+            }
+        } else {
+            in_digits = false;
+            signature.push(c);
+        }
+    }
+    signature
+}
+
+/// Baris yang seluruhnya angka desimal atau angka romawi.
+fn is_page_number(line: &str) -> bool {
+    if !line.is_empty() && line.chars().all(|c| c.is_ascii_digit()) {
+        return true;
+    }
+    static ROMAN: OnceLock<Regex> = OnceLock::new();
+    let roman = ROMAN.get_or_init(|| {
+        Regex::new(r"^m{0,4}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$")
+            .expect("pola angka romawi valid")
+    });
+    line.chars()
+        .any(|c| matches!(c, 'i' | 'v' | 'x' | 'l' | 'c' | 'd' | 'm'))
+        && roman.is_match(line)
 }
 
 fn page_to_markdown(page: &str, last_heading: &mut Option<String>) -> String {
@@ -420,5 +567,39 @@ mod tests {
         assert_eq!(pending_ocr_pages(&pages, OcrMode::Auto), vec![1]);
         assert_eq!(pending_ocr_pages(&pages, OcrMode::Force), vec![0, 1]);
         assert!(pending_ocr_pages(&pages, OcrMode::Off).is_empty());
+    }
+
+    #[test]
+    fn strips_repeated_headers_and_page_numbers() {
+        let mut pages: Vec<String> = (1..=5)
+            .map(|n| format!("LAPORAN TAHUNAN\nIsi halaman {n}.\n{n}"))
+            .collect();
+        let removed = strip_repeated_margins(&mut pages);
+        assert_eq!(removed, 10, "header dan footer tiap halaman");
+        for (index, page) in pages.iter().enumerate() {
+            assert_eq!(page, &format!("Isi halaman {}.", index + 1));
+        }
+    }
+
+    #[test]
+    fn keeps_unique_edge_lines() {
+        let mut pages = vec![
+            "Judul Sekali Saja\nIsi A.\n1".to_string(),
+            "Header Umum\nIsi B.\n2".to_string(),
+            "Header Umum\nIsi C.\n3".to_string(),
+        ];
+        strip_repeated_margins(&mut pages);
+        assert!(pages[0].contains("Judul Sekali Saja"));
+        assert!(pages[1].contains("Header Umum"));
+        assert!(pages[0].contains("Isi A."));
+    }
+
+    #[test]
+    fn never_empties_page_with_only_repeated_lines() {
+        let mut pages = vec!["LAPORAN\n12\nSEKRETARIAT\n13".to_string(); 3];
+        let original = pages.clone();
+        strip_repeated_margins(&mut pages);
+        assert_eq!(pages, original, "halaman kosong dikembalikan ke aslinya");
+        assert!(pages.iter().all(|page| !page.trim().is_empty()));
     }
 }

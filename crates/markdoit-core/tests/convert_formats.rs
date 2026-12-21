@@ -324,6 +324,72 @@ fn pdf_fixture(path: &Path) {
     doc.save(path).unwrap();
 }
 
+fn pdf_pages_fixture(path: &Path, pages: &[&str]) {
+    use lopdf::content::{Content, Operation};
+    use lopdf::{dictionary, Document, Object, Stream};
+
+    let mut doc = Document::with_version("1.5");
+    let pages_id = doc.new_object_id();
+    let font_id = doc.add_object(dictionary! {
+        "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica"
+    });
+    let resources_id = doc.add_object(dictionary! {
+        "Font" => dictionary! { "F1" => font_id }
+    });
+    let mut kids = Vec::new();
+    for page in pages {
+        let mut operations = vec![
+            Operation::new("BT", vec![]),
+            Operation::new("Tf", vec!["F1".into(), 16.into()]),
+            Operation::new("Td", vec![72.into(), 720.into()]),
+        ];
+        for (index, line) in page.lines().enumerate() {
+            if index > 0 {
+                operations.push(Operation::new("Td", vec![0.into(), (-24).into()]));
+            }
+            operations.push(Operation::new("Tj", vec![Object::string_literal(line)]));
+        }
+        operations.push(Operation::new("ET", vec![]));
+        let content = Content { operations };
+        let content_id = doc.add_object(Stream::new(dictionary! {}, content.encode().unwrap()));
+        let page_id = doc.add_object(dictionary! {
+            "Type" => "Page",
+            "Parent" => pages_id,
+            "Contents" => content_id,
+            "Resources" => resources_id,
+            "MediaBox" => vec![0.into(), 0.into(), 612.into(), 792.into()],
+        });
+        kids.push(page_id.into());
+    }
+    let count = kids.len() as i64;
+    let pages_dict = dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => count };
+    doc.objects.insert(pages_id, Object::Dictionary(pages_dict));
+    let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+    doc.trailer.set("Root", catalog_id);
+    doc.save(path).unwrap();
+}
+
+#[test]
+fn pdf_repeated_margins_are_removed() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("laporan.pdf");
+    pdf_pages_fixture(
+        &path,
+        &[
+            "LAPORAN TAHUNAN\nIsi 1.\n1",
+            "LAPORAN TAHUNAN\nIsi 2.\n2",
+            "LAPORAN TAHUNAN\nIsi 3.\n3",
+            "LAPORAN TAHUNAN\nIsi 4.\n4",
+        ],
+    );
+
+    let doc = convert_path(&path, &options()).unwrap();
+    assert!(!doc.body.contains("LAPORAN TAHUNAN"), "body: {}", doc.body);
+    for expected in ["Isi 1.", "Isi 2.", "Isi 3.", "Isi 4."] {
+        assert!(doc.body.contains(expected), "body: {}", doc.body);
+    }
+}
+
 #[test]
 fn pdf_extracts_text_with_heading_heuristics() {
     let dir = tempfile::tempdir().unwrap();
