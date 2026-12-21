@@ -14,6 +14,7 @@ pub struct Frontmatter<'a> {
     pub page_count: Option<usize>,
     pub ocr_pages: Option<usize>,
     pub ocr_engine: Option<&'a str>,
+    pub empty_pages: Option<usize>,
 }
 
 impl Frontmatter<'_> {
@@ -51,6 +52,9 @@ impl Frontmatter<'_> {
         }
         if let Some(value) = self.ocr_engine {
             out.push_str(&format!("ocr_engine: \"{}\"\n", yaml_string(value)));
+        }
+        if let Some(value) = self.empty_pages {
+            out.push_str(&format!("empty_pages: {value}\n"));
         }
 
         out.push_str("---\n");
@@ -93,6 +97,7 @@ mod tests {
             page_count: Some(10),
             ocr_pages: Some(3),
             ocr_engine: Some("windows-media-ocr/en-US"),
+            empty_pages: None,
         };
         let text = fm.render();
         assert!(text.starts_with("---\ntitle: \"Judul \\\"kutip\\\"\"\n"));
@@ -118,7 +123,35 @@ mod tests {
             page_count: None,
             ocr_pages: None,
             ocr_engine: None,
+            empty_pages: None,
         };
         assert_eq!(fm.render().matches('\n').count(), 8);
+    }
+
+    #[test]
+    fn renders_empty_pages_only_when_positive() {
+        let mut fm = Frontmatter {
+            title: "T",
+            source_file: "a.pdf",
+            source_format: "PDF",
+            converted_at: "2026-12-13 09:51:00",
+            total_headings: 0,
+            word_count: 1,
+            source_sha256: None,
+            extractor_version: None,
+            extraction: Some("text"),
+            page_count: Some(2),
+            ocr_pages: None,
+            ocr_engine: Some("mock/xx"),
+            empty_pages: None,
+        };
+        assert!(!fm.render().contains("empty_pages"));
+
+        fm.empty_pages = Some(2);
+        let text = fm.render();
+        assert!(
+            text.contains("ocr_engine: \"mock/xx\"\nempty_pages: 2\n"),
+            "frontmatter: {text}"
+        );
     }
 }

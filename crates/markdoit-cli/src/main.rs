@@ -211,6 +211,7 @@ fn run(cli: Cli) -> anyhow::Result<bool> {
             headings: doc.heading_count,
             words: doc.word_count,
             ocr_pages: doc.ocr_pages,
+            empty_pages: doc.empty_pages,
             ok: true,
             error: None,
         };
@@ -306,6 +307,22 @@ fn emit_reports(reports: &[ConvertReport], cli: &Cli) -> anyhow::Result<()> {
     }
     if !cli.quiet || failed > 0 {
         eprintln!("{success} berhasil, {failed} gagal.");
+    }
+
+    let with_empty_pages: Vec<&ConvertReport> = reports
+        .iter()
+        .filter(|report| report.ok && report.empty_pages > 0)
+        .collect();
+    if !with_empty_pages.is_empty() {
+        let names = with_empty_pages
+            .iter()
+            .map(|report| report.input_path.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        eprintln!(
+            "PERHATIAN: {} file punya halaman kosong (audit truncation): {names}",
+            with_empty_pages.len()
+        );
     }
     Ok(())
 }

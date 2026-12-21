@@ -5,7 +5,9 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::Path;
 
-use markdoit_core::{convert_batch, convert_path, ConvertOptions, OutputPolicy, SourceFormat};
+use markdoit_core::{
+    convert_batch, convert_path, ConvertOptions, OcrMode, OutputPolicy, SourceFormat,
+};
 
 fn write_zip(path: &Path, entries: &[(&str, &[u8])]) {
     let file = File::create(path).unwrap();
@@ -388,6 +390,25 @@ fn pdf_repeated_margins_are_removed() {
     for expected in ["Isi 1.", "Isi 2.", "Isi 3.", "Isi 4."] {
         assert!(doc.body.contains(expected), "body: {}", doc.body);
     }
+}
+
+#[test]
+fn pdf_reports_empty_pages_for_audit() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("scan.pdf");
+    pdf_pages_fixture(&path, &["Isi yang ada.", ""]);
+
+    let opts = ConvertOptions {
+        ocr: OcrMode::Off,
+        ..options()
+    };
+    let doc = convert_path(&path, &opts).unwrap();
+    assert_eq!(doc.empty_pages, 1);
+    assert!(
+        doc.markdown.contains("empty_pages: 1"),
+        "markdown: {}",
+        doc.markdown
+    );
 }
 
 #[test]

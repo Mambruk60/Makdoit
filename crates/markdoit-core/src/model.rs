@@ -200,6 +200,8 @@ pub struct ConvertedDocument {
     pub ocr_pages: usize,
     /// Jumlah halaman PDF bila diketahui.
     pub page_count: Option<usize>,
+    /// Jumlah halaman PDF yang kosong setelah ekstraksi/OCR (audit truncation).
+    pub empty_pages: usize,
 }
 
 /// Laporan satu file untuk CLI, GUI, dan batch.
@@ -212,6 +214,8 @@ pub struct ConvertReport {
     pub headings: usize,
     pub words: usize,
     pub ocr_pages: usize,
+    /// Jumlah halaman yang kosong setelah ekstraksi (indikasi truncation).
+    pub empty_pages: usize,
     pub ok: bool,
     pub error: Option<String>,
 }

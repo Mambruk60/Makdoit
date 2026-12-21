@@ -67,6 +67,8 @@ pub(super) struct RawDocument {
     pub page_count: Option<usize>,
     /// Jumlah halaman yang isinya berasal dari OCR.
     pub ocr_pages: usize,
+    /// Jumlah halaman yang kosong setelah ekstraksi (audit truncation).
+    pub empty_pages: usize,
     pub ocr_engine: Option<String>,
     pub extraction: ExtractionMethod,
     /// Aset (gambar) yang direferensikan body.
@@ -80,6 +82,7 @@ impl RawDocument {
             body,
             page_count: None,
             ocr_pages: 0,
+            empty_pages: 0,
             ocr_engine: None,
             extraction: ExtractionMethod::Text,
             assets: Vec::new(),
@@ -201,6 +204,7 @@ fn assemble(
     let word_count = toc::count_words(&body);
     let page_count = raw.page_count;
     let ocr_pages = raw.ocr_pages;
+    let empty_pages = raw.empty_pages;
     let ocr_engine = raw.ocr_engine.as_deref();
 
     let mut out = String::new();
@@ -219,6 +223,7 @@ fn assemble(
                 page_count,
                 ocr_pages: (ocr_pages > 0).then_some(ocr_pages),
                 ocr_engine,
+                empty_pages: (empty_pages > 0).then_some(empty_pages),
             }
             .render(),
         );
@@ -251,6 +256,7 @@ fn assemble(
         word_count,
         ocr_pages,
         page_count,
+        empty_pages,
     })
 }
 
@@ -439,6 +445,7 @@ fn convert_one_to_file(
                 headings: doc.heading_count,
                 words: doc.word_count,
                 ocr_pages: doc.ocr_pages,
+                empty_pages: doc.empty_pages,
                 ok: true,
                 error: None,
             },
@@ -570,6 +577,7 @@ fn error_report(input: &Path, format: Option<SourceFormat>, err: MarkdoitError) 
         headings: 0,
         words: 0,
         ocr_pages: 0,
+        empty_pages: 0,
         ok: false,
         error: Some(err.to_string()),
     }

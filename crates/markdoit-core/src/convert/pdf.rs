@@ -79,6 +79,8 @@ pub(super) fn convert(
     // 4. Buang header/footer dan nomor halaman yang berulang di tepi halaman.
     strip_repeated_margins(&mut pages);
     let page_count = pages.len();
+    // Audit truncation: halaman yang tetap kosong setelah ekstraksi + OCR.
+    let empty_pages = pages.iter().filter(|page| page.trim().is_empty()).count();
 
     let mut body = String::new();
     let mut last_heading: Option<String> = None;
@@ -100,6 +102,7 @@ pub(super) fn convert(
     let mut document = RawDocument::new(None, body);
     document.page_count = Some(page_count);
     document.ocr_pages = ocr_pages;
+    document.empty_pages = empty_pages;
     document.ocr_engine = ocr_engine;
     document.extraction = extraction;
     Ok(document)
