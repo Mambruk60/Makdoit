@@ -313,7 +313,9 @@ fn emit_reports(reports: &[ConvertReport], cli: &Cli) -> anyhow::Result<()> {
         .iter()
         .filter(|report| report.ok && report.empty_pages > 0)
         .collect();
-    if !with_empty_pages.is_empty() {
+    // Peringatan ini detail per file; `--quiet` hanya menampilkan ringkasan.
+    // Laporan JSON tetap memuat `empty_pages`.
+    if !cli.quiet && !with_empty_pages.is_empty() {
         let names = with_empty_pages
             .iter()
             .map(|report| report.input_path.as_str())

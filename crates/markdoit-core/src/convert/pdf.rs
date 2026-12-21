@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 use regex::Regex;
 
 use crate::error::{MarkdoitError, Result};
+use crate::markdown;
 use crate::model::{ConvertOptions, OcrMode};
 
 use super::ocr::{self, OcrOutput};
@@ -80,7 +81,7 @@ pub(super) fn convert(
     strip_repeated_margins(&mut pages);
     let page_count = pages.len();
     // Audit truncation: halaman yang tetap kosong setelah ekstraksi + OCR.
-    let empty_pages = pages.iter().filter(|page| page.trim().is_empty()).count();
+    let empty_pages = count_empty_pages(&pages);
 
     let mut body = String::new();
     let mut last_heading: Option<String> = None;
@@ -106,6 +107,16 @@ pub(super) fn convert(
     document.ocr_engine = ocr_engine;
     document.extraction = extraction;
     Ok(document)
+}
+
+/// Hitung halaman kosong setelah normalisasi teks, sehingga halaman yang hanya
+/// berisi zero-width ikut terhitung kosong. Isi halaman yang dikeluarkan tidak
+/// diubah.
+fn count_empty_pages(pages: &[String]) -> usize {
+    pages
+        .iter()
+        .filter(|page| markdown::normalize_text(page).trim().is_empty())
+        .count()
 }
 
 /// Ekstraksi teks per halaman; fallback password kosong untuk PDF terenkripsi.
@@ -186,8 +197,11 @@ enum MarginZone {
 ///
 /// Kandidat hanya 2 baris non-kosong pertama dan 2 terakhir tiap halaman;
 /// baris tengah tidak pernah tersentuh. Sebuah baris dibuang bila signature-nya
-/// muncul di cukup banyak halaman berbeda pada zona yang sama. Halaman tidak
-/// pernah dikosongkan: bila semua barisnya terbuang, halaman asli dipertahankan.
+/// muncul di cukup banyak halaman berbeda pada zona yang sama. Satu kemunculan
+/// per signature per zona selalu dipertahankan (yang pertama, yaitu halaman
+/// paling awal), agar heading asli yang juga dipakai sebagai running header
+/// tidak ikut terhapus. Halaman tidak pernah dikosongkan: bila semua barisnya
+/// terbuang, halaman asli dipertahankan.
 ///
 /// Mengembalikan jumlah baris yang dibuang.
 fn strip_repeated_margins(pages: &mut [String]) -> usize {
@@ -221,6 +235,9 @@ fn strip_repeated_margins(pages: &mut [String]) -> usize {
     }
 
     let mut removed = 0;
+    // Satu kemunculan per signature per zona dipertahankan: kemunculan
+    // pertama pada halaman paling awal bisa jadi heading asli, bukan margin.
+    let mut preserved: HashSet<(MarginZone, String)> = HashSet::new();
     for (page_index, page) in pages.iter_mut().enumerate() {
         let mut drop: HashSet<usize> = HashSet::new();
         for (line_index, zone, signature) in margin_candidates(&signatures[page_index]) {
@@ -228,9 +245,13 @@ fn strip_repeated_margins(pages: &mut [String]) -> usize {
                 .get(&zone)
                 .and_then(|by_signature| by_signature.get(signature))
                 .is_some_and(|pages_seen| pages_seen.len() >= threshold);
-            if repeated {
-                drop.insert(line_index);
+            if !repeated {
+                continue;
             }
+            if preserved.insert((zone, signature.to_string())) {
+                continue;
+            }
+            drop.insert(line_index);
         }
         if drop.is_empty() {
             continue;
@@ -578,10 +599,63 @@ mod tests {
             .map(|n| format!("LAPORAN TAHUNAN\nIsi halaman {n}.\n{n}"))
             .collect();
         let removed = strip_repeated_margins(&mut pages);
-        assert_eq!(removed, 10, "header dan footer tiap halaman");
-        for (index, page) in pages.iter().enumerate() {
+        assert_eq!(removed, 8, "header dan footer halaman 2-5");
+        // Kemunculan pertama (halaman 1) per signature per zona dipertahankan.
+        assert_eq!(pages[0], "LAPORAN TAHUNAN\nIsi halaman 1.\n1");
+        for (index, page) in pages.iter().enumerate().skip(1) {
             assert_eq!(page, &format!("Isi halaman {}.", index + 1));
         }
+    }
+
+    #[test]
+    fn keeps_first_page_occurrence_of_running_heading() {
+        // Heading asli halaman pertama juga dipakai sebagai running header di
+        // halaman berikutnya: kemunculan pertama tidak boleh ikut terhapus.
+        let mut pages = vec![
+            "BAB SATU\nIsi pembuka.\nCatatan alpha".to_string(),
+            "BAB SATU\nIsi kedua.\nCatatan beta".to_string(),
+            "BAB SATU\nIsi ketiga.\nCatatan gamma".to_string(),
+        ];
+        strip_repeated_margins(&mut pages);
+        assert_eq!(pages[0], "BAB SATU\nIsi pembuka.\nCatatan alpha");
+        assert_eq!(pages[1], "Isi kedua.\nCatatan beta");
+        assert_eq!(pages[2], "Isi ketiga.\nCatatan gamma");
+    }
+
+    #[test]
+    fn roman_and_mixed_page_number_signatures() {
+        // Nomor halaman murni desimal dan romawi dianggap satu kelas.
+        assert_eq!(margin_signature("12"), "__nomor__");
+        assert_eq!(margin_signature("xiv"), "__nomor__");
+        // Baris campuran: deret digit dinormalisasi, label dan angka romawi tetap.
+        assert_eq!(margin_signature("Halaman iv dari 20"), "halaman iv dari #");
+        assert_eq!(
+            margin_signature("Halaman iv dari 21"),
+            margin_signature("Halaman iv dari 20")
+        );
+    }
+
+    #[test]
+    fn keeps_repeated_middle_lines() {
+        // Baris tengah yang berulang (mis. judul bab) tidak pernah dibuang.
+        let mut pages: Vec<String> = (1..=5)
+            .map(|n| format!("Pembuka {n}\nJUDUL TENGAH BERULANG\nPenutup {n}"))
+            .collect();
+        strip_repeated_margins(&mut pages);
+        for page in &pages {
+            assert!(page.contains("JUDUL TENGAH BERULANG"), "halaman: {page}");
+        }
+    }
+
+    #[test]
+    fn zero_width_only_page_counts_as_empty() {
+        let pages = vec![
+            "Teks asli".to_string(),
+            "\u{200B}\u{FEFF}".to_string(),
+            String::new(),
+        ];
+        assert_eq!(count_empty_pages(&pages), 2);
+        assert_eq!(count_empty_pages(&pages[..1]), 0);
     }
 
     #[test]

@@ -215,7 +215,34 @@ pub struct ConvertReport {
     pub words: usize,
     pub ocr_pages: usize,
     /// Jumlah halaman yang kosong setelah ekstraksi (indikasi truncation).
+    /// `serde(default)` agar laporan JSON versi lama (tanpa field ini) tetap
+    /// bisa di-deserialize.
+    #[serde(default)]
     pub empty_pages: usize,
     pub ok: bool,
     pub error: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn report_deserializes_without_empty_pages() {
+        // Laporan JSON versi lama belum memuat `empty_pages`.
+        let json = r#"{
+            "input_path": "lama.pdf",
+            "output_path": "lama.md",
+            "source_format": "PDF",
+            "title": "Lama",
+            "headings": 2,
+            "words": 10,
+            "ocr_pages": 0,
+            "ok": true,
+            "error": null
+        }"#;
+        let report: ConvertReport = serde_json::from_str(json).unwrap();
+        assert_eq!(report.empty_pages, 0);
+        assert_eq!(report.title, "Lama");
+    }
 }

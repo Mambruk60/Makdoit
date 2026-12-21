@@ -386,7 +386,14 @@ fn pdf_repeated_margins_are_removed() {
     );
 
     let doc = convert_path(&path, &options()).unwrap();
-    assert!(!doc.body.contains("LAPORAN TAHUNAN"), "body: {}", doc.body);
+    // Kemunculan pertama (halaman 1) per signature per zona dipertahankan agar
+    // heading asli yang juga dipakai sebagai running header tidak hilang.
+    assert_eq!(
+        doc.body.matches("LAPORAN TAHUNAN").count(),
+        1,
+        "body: {}",
+        doc.body
+    );
     for expected in ["Isi 1.", "Isi 2.", "Isi 3.", "Isi 4."] {
         assert!(doc.body.contains(expected), "body: {}", doc.body);
     }

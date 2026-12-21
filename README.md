@@ -251,6 +251,8 @@ extractor_version: "0.1.0"
 
 Untuk PDF, frontmatter juga memuat `extraction` (`text`, `ocr`, atau `text+ocr`), `page_count`, `ocr_pages` (bila OCR dipakai), `ocr_engine`, dan `empty_pages` (jumlah halaman kosong setelah ekstraksi/OCR; hanya muncul bila lebih dari 0, untuk audit truncation). Semua output memuat `source_sha256` dan `extractor_version` untuk audit.
 
+Semua format melewati normalisasi teks sebelum ditulis: ligatur tipografi diperluas (`ﬁ` → `fi`), karakter zero-width yang tidak bermakna dibuang, dan mojibake yang jelas diperbaiki secara konservatif (hanya bila hasil re-decode valid). Selebihnya teks diteruskan apa adanya; tidak ada peringkasan, penerjemahan, atau penulisan ulang.
+
 Aturan anchor (sama untuk TOC dan pratinjau GUI):
 
 - huruf kecil; spasi menjadi `-`; tanda baca dibuang; `_` dan `-` dipertahankan; huruf non-ASCII dipertahankan.
@@ -320,7 +322,7 @@ Untuk PDF hasil scan, gunakan file PDF sendiri; halaman tanpa teks akan diproses
 cargo test --workspace
 ```
 
-- **44 unit test**: slug/TOC, frontmatter, util tabel & fenced block, decoding teks (BOM/Windows-1252), normalisasi teks (ligatur, zero-width, mojibake), heuristik heading PDF (termasuk pemisahan heading OCR), pembersihan header/footer dan nomor halaman PDF, merge teks+OCR, parsing DOCX, PPTX, CSV, HTML, spreadsheet, JSON/JSONL, subtitle, batas arsip ZIP, hash SHA-256, sanitasi nama aset.
+- **49 unit test**: slug/TOC, frontmatter, util tabel & fenced block, decoding teks (BOM/Windows-1252), normalisasi teks (ligatur, zero-width, mojibake), heuristik heading PDF (termasuk pemisahan heading OCR), pembersihan header/footer dan nomor halaman PDF (termasuk nomor romawi/campuran dan heading halaman pertama), merge teks+OCR, parsing DOCX, PPTX, CSV, HTML, spreadsheet, JSON/JSONL, subtitle, batas arsip ZIP, hash SHA-256, sanitasi nama aset.
 - **25 integration test**: fixture DOCX, EPUB, PPTX, XLSX, ODS, CSV, HTML, PDF, TXT/MD, JSON/JSONL, XML, dan SRT/VTT dibuat sungguhan lalu dikonversi end-to-end, termasuk normalisasi teks, pembersihan margin PDF, audit halaman kosong, penulisan aset gambar, batch paralel, penamaan output unik, dan input `.md` yang tidak menimpa sumbernya.
 - **5 integration test OCR** (Windows + language pack OCR): PDF hasil scan berisi gambar tanpa lapisan teks dikonversi end-to-end lewat OCR, termasuk PDF terenkripsi owner-password dan lapisan teks rusak yang membuat ekstraktor panic (jatuh ke OCR, bukan gagal); file gambar (JPEG) juga dikonversi lewat OCR, dan gambar rusak dilaporkan sebagai error IMAGE.
 - **5 integration test CLI**: laporan JSON, `--report`, `--dry-run`, `--stdout`, batch campuran sukses/gagal, dan peringatan `empty_pages` untuk PDF dengan halaman kosong.
